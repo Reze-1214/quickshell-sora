@@ -7,6 +7,7 @@ Singleton {
     id: root
 
     property real brightness: 0.7
+    readonly property int percentage: Math.max(1, Math.min(100, Math.round(brightness * 100)))
     property string deviceName: ""
     property int pendingPercent: -1
     property int _lastSentPercent: -1

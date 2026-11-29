@@ -85,7 +85,7 @@ PanelWindow {
                     id: cachyBtn
                     anchors.fill: parent
                     radius: Config.pillRadius
-                    color: Config.launcherOpen
+                    color: Config.settingsOpen
                         ? Theme.primary
                         : (Config.screenBorderSize > 0
                             ? (cachyMa.containsMouse ? Theme.surfaceContainerLow : "transparent")
@@ -102,7 +102,7 @@ PanelWindow {
                         font.pixelSize: 15
                         font.hintingPreference: Theme.fontHinting
                         renderType: Theme.textRenderType
-                        color: Config.launcherOpen ? Theme.onPrimary : Theme.secondary
+                        color: Config.settingsOpen ? Theme.onPrimary : Theme.secondary
                     }
 
                     MouseArea {
@@ -113,9 +113,9 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                Config.useKanjiWorkspaces = !Config.useKanjiWorkspaces;
-                            } else {
                                 Config.toggleLauncher();
+                            } else {
+                                Config.toggleSettings();
                             }
                         }
                     }

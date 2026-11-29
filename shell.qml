@@ -84,6 +84,9 @@ ShellRoot {
         function toggleWallpaperPicker(): void {
             Config.toggleWallpaperPicker();
         }
+        function toggleSettings(): void {
+            Config.toggleSettings();
+        }
 
         function togglePowerMenu(): void {
             Config.togglePowerMenu();
@@ -233,6 +236,7 @@ ShellRoot {
                     property bool powerMenuLoaded: Config.powerMenuOpen
                     property bool widgetMgrLoaded: Config.widgetManagerOpen
                     property bool wallPickerLoaded: Config.wallpaperPickerOpen
+                    property bool settingsLoaded: Config.settingsOpen
                     property bool centerLoaded: Config.centerPopoverOpen
                     property bool batteryLoaded: Config.batteryPopoverOpen
                     property bool trayLoaded: Config.trayPopoverOpen
@@ -244,6 +248,7 @@ ShellRoot {
                         function onPowerMenuOpenChanged() { if (Config.powerMenuOpen) overlayScope.powerMenuLoaded = true; else unloadTimer.restart(); }
                         function onWidgetManagerOpenChanged() { if (Config.widgetManagerOpen) overlayScope.widgetMgrLoaded = true; else unloadTimer.restart(); }
                         function onWallpaperPickerOpenChanged() { if (Config.wallpaperPickerOpen) overlayScope.wallPickerLoaded = true; else unloadTimer.restart(); }
+                        function onSettingsOpenChanged() { if (Config.settingsOpen) overlayScope.settingsLoaded = true; else unloadTimer.restart(); }
                         function onCenterPopoverOpenChanged() { if (Config.centerPopoverOpen) { overlayScope.centerLoaded = true; drawerUnloadTimer.stop(); } else drawerUnloadTimer.restart(); }
                         function onBatteryPopoverOpenChanged() { if (Config.batteryPopoverOpen) overlayScope.batteryLoaded = true; else unloadTimer.restart(); }
                         function onTrayPopoverOpenChanged() { if (Config.trayPopoverOpen) overlayScope.trayLoaded = true; else unloadTimer.restart(); }
@@ -257,6 +262,7 @@ ShellRoot {
                             if (!Config.powerMenuOpen) overlayScope.powerMenuLoaded = false;
                             if (!Config.widgetManagerOpen) overlayScope.widgetMgrLoaded = false;
                             if (!Config.wallpaperPickerOpen) overlayScope.wallPickerLoaded = false;
+                            if (!Config.settingsOpen) overlayScope.settingsLoaded = false;
                             if (!Config.batteryPopoverOpen) overlayScope.batteryLoaded = false;
                             if (!Config.trayPopoverOpen) overlayScope.trayLoaded = false;
                         }
@@ -388,6 +394,10 @@ ShellRoot {
                     Loader {
                         active: overlayScope.wallPickerLoaded || Config.wallpaperPickerOpen
                         sourceComponent: WallpaperPicker { screen: screenScope.modelData }
+                    }
+                    Loader {
+                        active: overlayScope.settingsLoaded || Config.settingsOpen
+                        sourceComponent: Settings { screen: screenScope.modelData }
                     }
                 }
             }

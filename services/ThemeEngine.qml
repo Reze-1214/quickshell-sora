@@ -191,7 +191,8 @@ Singleton {
         // Single optimized matugen run with nice -n 10 so UI rendering stays 60 FPS
         Quickshell.execDetached([
             "sh", "-c",
-            `echo -n "${imagePath}" > "${root.wallpaperFilePath}" 2>/dev/null; rm -f "${root.accentFilePath}" 2>/dev/null; nice -n 10 matugen image -t scheme-smart --source-color-index 0 "${imagePath}" -j hex --dry-run > "${root.colorsFilePath}.tmp" 2>/dev/null && mv -f "${root.colorsFilePath}.tmp" "${root.colorsFilePath}" 2>/dev/null`
+            'printf "%s" "$1" > "$2" 2>/dev/null; rm -f "$3" 2>/dev/null; nice -n 10 matugen image -t scheme-smart --source-color-index 0 "$1" -j hex --dry-run > "$4.tmp" 2>/dev/null && mv -f "$4.tmp" "$4" 2>/dev/null',
+            "_", imagePath, root.wallpaperFilePath, root.accentFilePath, root.colorsFilePath
         ]);
     }
 

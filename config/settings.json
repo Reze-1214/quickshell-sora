@@ -1,0 +1,14 @@
+{
+  "enableDock": false,
+  "dockPinned": false,
+  "dockFullscreenOverride": false,
+  "useKanjiWorkspaces": false,
+  "workspaceCount": 8,
+  "screenBorderSize": 8,
+  "screenBorderRadius": 8,
+  "barHeight": 33,
+  "barMarginTop": 3,
+  "enableBackgroundLayer": true,
+  "dndEnabled": false,
+  "barOpacity": 0.9
+}

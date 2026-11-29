@@ -118,14 +118,13 @@ hl.animation({ leaf = "borderangle", enabled = false, speed = 1,   bezier = "lin
 -- Sora overlays use internal 120fps QtQuick animations (open & close), so disable conflicting compositor layer anims
 hl.layer_rule({ match = { namespace = "sora-launcher" }, blur = false, no_anim = true })
 hl.layer_rule({ match = { namespace = "sora-wallpaper-picker" }, blur = false, no_anim = true })
-hl.layer_rule({ match = { namespace = "sora-(bar|dashboard|osd|brightness-osd|powermenu|notifications|center-popover|battery-popover|tray-popover|dock|contextmenu|widget-manager)" }, blur = true, ignore_alpha = 0.2, no_anim = true })
+hl.layer_rule({ match = { namespace = "sora-(bar|dashboard|osd|brightness-osd|powermenu|notifications|center-popover|battery-popover|tray-popover|dock|contextmenu|widget-manager|settings)" }, blur = true, ignore_alpha = 0.2, no_anim = true })
 hl.layer_rule({ match = { namespace = "sora-(background|screen-border)" }, no_anim = true })
 
 -- Super key and Super+Space shortcuts for Sora Start Menu (Windows style)
 hl.unbind("SUPER + SUPER_L")
 hl.unbind("SUPER_L")
 hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd("quickshell ipc -c sora call sora toggleLauncher"), { release = true })
-hl.bind("SUPER_L", hl.dsp.exec_cmd("quickshell ipc -c sora call sora toggleLauncher"), { release = true })
 hl.unbind("SUPER + Space")
 hl.bind("SUPER + Space", hl.dsp.exec_cmd("quickshell ipc -c sora call sora toggleLauncher"))
 

@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../config"
 
 Singleton {
     id: root
@@ -10,6 +11,18 @@ Singleton {
     property string activeProfile: "balanced"
     property string _applyingProfile: ""
     property string _pendingProfile: ""
+
+    Connections {
+        target: Config
+        function onGameModeEnabledChanged(): void {
+            if (Config.gameModeEnabled) {
+                Config.preGamePowerProfile = root.activeProfile || "balanced";
+                root.setProfile("performance");
+            } else {
+                root.setProfile(Config.preGamePowerProfile || "balanced");
+            }
+        }
+    }
 
     function _runSetProfile(profileName: string): void {
         _applyingProfile = profileName;

@@ -12,13 +12,13 @@ if pgrep -x wf-recorder > /dev/null; then
 fi
 
 # 2. Parse arguments
-AUDIO_FLAG=""
+AUDIO_ARGS=()
 MODE="region"
 
 for arg in "$@"; do
     case "$arg" in
         -s|--sound)
-            AUDIO_FLAG="-a"
+            AUDIO_ARGS=(-a)
             ;;
         -f|--fullscreen)
             MODE="fullscreen"
@@ -33,9 +33,9 @@ if [ "$MODE" = "fullscreen" ]; then
     ACTIVE_MONITOR=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .name' 2>/dev/null)
     notify-send -u normal -i media-record -a "Sora Recorder" "Screen Recording Started" "Mode: Fullscreen ($ACTIVE_MONITOR)\nPress shortcut again to stop"
     if [ -n "$ACTIVE_MONITOR" ]; then
-        wf-recorder $AUDIO_FLAG -o "$ACTIVE_MONITOR" --pixel-format yuv420p -f "$FILENAME" >/dev/null 2>&1 & disown
+        wf-recorder "${AUDIO_ARGS[@]}" -o "$ACTIVE_MONITOR" --pixel-format yuv420p -f "$FILENAME" >/dev/null 2>&1 & disown
     else
-        wf-recorder $AUDIO_FLAG --pixel-format yuv420p -f "$FILENAME" >/dev/null 2>&1 & disown
+        wf-recorder "${AUDIO_ARGS[@]}" --pixel-format yuv420p -f "$FILENAME" >/dev/null 2>&1 & disown
     fi
 else
     # Region selection via slurp
@@ -44,5 +44,5 @@ else
         exit 0 # Cancelled by user
     fi
     notify-send -u normal -i media-record -a "Sora Recorder" "Region Recording Started" "Press shortcut again to stop"
-    wf-recorder $AUDIO_FLAG -g "$REGION" --pixel-format yuv420p -f "$FILENAME" >/dev/null 2>&1 & disown
+    wf-recorder "${AUDIO_ARGS[@]}" -g "$REGION" --pixel-format yuv420p -f "$FILENAME" >/dev/null 2>&1 & disown
 fi

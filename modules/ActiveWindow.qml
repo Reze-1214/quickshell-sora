@@ -99,7 +99,7 @@ Pill {
         else if (screenW >= 1600) baseMax = Config.workspaceHoverInfo.length > 0 ? 210 : 200;
         else baseMax = Config.workspaceHoverInfo.length > 0 ? 210 : 200;
 
-        const buttonReserve = root.showActionButtons ? (22 + 4 + 22 + root.spacing) : 0;
+        const buttonReserve = (Config.workspaceHoverInfo.length === 0 && root.rawTitle.length > 0) ? (22 + 4 + 22 + root.spacing) : 0;
         const barCap = root.maxAvailableWidth - (root.paddingH * 2) - 15 - root.spacing - buttonReserve;
         return Math.max(48, Math.min(baseMax, barCap));
     }
@@ -207,11 +207,15 @@ Pill {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
                 onClicked: mouse => {
-                    const pid = root.activeClient?.lastIpcObject?.pid;
+                    const pidNum = parseInt(root.activeClient?.lastIpcObject?.pid, 10);
                     const app = root.appClass || "app";
                     if (mouse.button === Qt.RightButton && (mouse.modifiers & Qt.ShiftModifier)) {
-                        if (pid) {
-                            Quickshell.execDetached(["sh", "-c", `kill -9 ${pid} && notify-send -u critical "Sora Force Kill" "Force killed ${app} (PID: ${pid})."`]);
+                        if (Number.isInteger(pidNum) && pidNum > 0) {
+                            Quickshell.execDetached([
+                                "sh", "-c",
+                                'kill -9 "$1" && notify-send -u critical "Sora Force Kill" "Force killed $2 (PID: $1)."',
+                                "_", String(pidNum), String(app)
+                            ]);
                         } else {
                             Hyprland.dispatch("hl.dsp.window.close()");
                         }

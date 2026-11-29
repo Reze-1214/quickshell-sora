@@ -11,6 +11,32 @@ Singleton {
     property string connectedDevice: ""
     property var connectedMacs: ({})
     property var devices: []
+    readonly property int connectedBattery: {
+        for (let i = 0; i < devices.length; i++) {
+            const d = devices[i];
+            if (d && d.connected && typeof d.battery === "number" && d.battery >= 0) {
+                return d.battery;
+            }
+        }
+        return -1;
+    }
+
+    function batteryForAudioNode(node, label): int {
+        if (!node) return -1;
+        const nodeName = (node.name ?? "").toLowerCase();
+        const lbl = (label ?? "").toLowerCase();
+        for (let i = 0; i < devices.length; i++) {
+            const d = devices[i];
+            if (!d || !d.connected || typeof d.battery !== "number" || d.battery < 0) continue;
+            const macUnder = (d.mac ?? "").toLowerCase().replace(/:/g, "_");
+            const devName = (d.name ?? "").toLowerCase();
+            if ((macUnder.length > 0 && nodeName.includes(macUnder))
+                    || (devName.length > 0 && (lbl === devName || lbl.includes(devName)))) {
+                return d.battery;
+            }
+        }
+        return -1;
+    }
     property string busyMac: ""
     property string busyAction: ""
     property bool powerBusy: false
@@ -182,7 +208,7 @@ Singleton {
             } else {
                 root.connectedDevice = "";
             }
-            if ((Config.dashboardOpen && Config.activeSubPanel === "bluetooth") || root.scanning) {
+            if (root.connectedDevice.length > 0 || (Config.dashboardOpen && Config.activeSubPanel === "bluetooth") || root.scanning) {
                 root.loadDevices();
             }
         }

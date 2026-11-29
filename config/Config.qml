@@ -68,6 +68,7 @@ Singleton {
     property bool launcherOpen: false
     property bool powerMenuOpen: false
     property bool wallpaperPickerOpen: false
+    property bool settingsOpen: false
     property bool lockScreenOpen: false
 
     function lockScreen(): void {
@@ -312,6 +313,7 @@ Singleton {
         activeSubPanel = "";
         desktopContextMenuOpen = false;
         widgetManagerOpen = false;
+        settingsOpen = false;
     }
 
     function toggleCenterPopover(): void {
@@ -372,6 +374,12 @@ Singleton {
         wallpaperPickerOpen = next;
     }
 
+    function toggleSettings(): void {
+        const next = !settingsOpen;
+        closeAllOverlays();
+        settingsOpen = next;
+    }
+
     // Safe Icon Resolver (handles both Theme Icon Names, Absolute Paths, and Tray ?path= URLs)
     function resolveIcon(icon: string, fallback = "application-x-executable"): string {
         if (!icon || icon.length === 0) {
@@ -397,9 +405,6 @@ Singleton {
     // Built-in Wallpaper Renderer State
     property bool enableBackgroundLayer: true
     property string wallpaperPath: `${Quickshell.env("HOME")}/.config/quickshell/sora/assets/wallpaper.jpg`
-
-    // Desktop Mascot / Floating Pet
-    property bool enableDesktopPet: false
 
     // Persistent Notification History Center
     property var notifHistory: []
@@ -729,5 +734,95 @@ Singleton {
         }
         widgetLayoutVersion++;
         saveWidgetState();
+    }
+
+    // Shell Settings Persistence (config/settings.json)
+    property bool _shellSettingsReady: false
+    property bool _applyingShellSettings: false
+
+    onEnableDockChanged: saveShellSettings()
+    onDockPinnedChanged: saveShellSettings()
+    onDockFullscreenOverrideChanged: saveShellSettings()
+    onUseKanjiWorkspacesChanged: saveShellSettings()
+    onWorkspaceCountChanged: saveShellSettings()
+    onScreenBorderSizeChanged: saveShellSettings()
+    onScreenBorderRadiusChanged: saveShellSettings()
+    onBarHeightChanged: saveShellSettings()
+    onBarMarginTopChanged: saveShellSettings()
+    onEnableBackgroundLayerChanged: saveShellSettings()
+    onDndEnabledChanged: saveShellSettings()
+    Connections {
+        target: Theme
+        function onBarOpacityChanged(): void { root.saveShellSettings(); }
+    }
+
+    function saveShellSettings(): void {
+        if (!_shellSettingsReady || _applyingShellSettings) return;
+        const data = {
+            enableDock: enableDock,
+            dockPinned: dockPinned,
+            dockFullscreenOverride: dockFullscreenOverride,
+            useKanjiWorkspaces: useKanjiWorkspaces,
+            workspaceCount: workspaceCount,
+            screenBorderSize: screenBorderSize,
+            screenBorderRadius: screenBorderRadius,
+            barHeight: barHeight,
+            barMarginTop: barMarginTop,
+            enableBackgroundLayer: enableBackgroundLayer,
+            dndEnabled: dndEnabled,
+            barOpacity: Theme.barOpacity
+        };
+        shellSettingsFile.setText(JSON.stringify(data, null, 2));
+    }
+
+    function resetShellSettings(): void {
+        _applyingShellSettings = true;
+        enableDock = false;
+        dockPinned = false;
+        dockFullscreenOverride = false;
+        useKanjiWorkspaces = false;
+        workspaceCount = 10;
+        screenBorderSize = 8;
+        screenBorderRadius = 20;
+        barHeight = 32;
+        barMarginTop = 8;
+        enableBackgroundLayer = true;
+        dndEnabled = false;
+        Theme.barOpacity = Theme.isDarkMode ? 0.90 : 0.94;
+        _applyingShellSettings = false;
+        _shellSettingsReady = true;
+        saveShellSettings();
+    }
+
+    FileView {
+        id: shellSettingsFile
+        path: `${Quickshell.env("HOME")}/.config/quickshell/sora/config/settings.json`
+        preload: true
+        blockLoading: false
+        atomicWrites: true
+        printErrors: false
+        onLoaded: {
+            root._applyingShellSettings = true;
+            try {
+                const d = JSON.parse(text());
+                if (typeof d.enableDock === "boolean") root.enableDock = d.enableDock;
+                if (typeof d.dockPinned === "boolean") root.dockPinned = d.dockPinned;
+                if (typeof d.dockFullscreenOverride === "boolean") root.dockFullscreenOverride = d.dockFullscreenOverride;
+                if (typeof d.useKanjiWorkspaces === "boolean") root.useKanjiWorkspaces = d.useKanjiWorkspaces;
+                if (typeof d.workspaceCount === "number") root.workspaceCount = Math.max(4, Math.min(10, Math.round(d.workspaceCount)));
+                if (typeof d.screenBorderSize === "number") root.screenBorderSize = Math.max(0, Math.min(16, Math.round(d.screenBorderSize)));
+                if (typeof d.screenBorderRadius === "number") root.screenBorderRadius = Math.max(0, Math.min(28, Math.round(d.screenBorderRadius)));
+                if (typeof d.barHeight === "number") root.barHeight = Math.max(26, Math.min(44, Math.round(d.barHeight)));
+                if (typeof d.barMarginTop === "number") root.barMarginTop = Math.max(0, Math.min(16, Math.round(d.barMarginTop)));
+                if (typeof d.enableBackgroundLayer === "boolean") root.enableBackgroundLayer = d.enableBackgroundLayer;
+                if (typeof d.dndEnabled === "boolean") root.dndEnabled = d.dndEnabled;
+                if (typeof d.barOpacity === "number") Theme.barOpacity = Math.max(0.6, Math.min(1.0, d.barOpacity));
+            } catch (e) {}
+            root._applyingShellSettings = false;
+            root._shellSettingsReady = true;
+        }
+        onLoadFailed: {
+            root._shellSettingsReady = true;
+        }
     }
 }

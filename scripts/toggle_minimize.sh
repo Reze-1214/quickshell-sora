@@ -8,7 +8,7 @@
 # 3. Else -> restore the last minimized window from stack
 # ==============================================================================
 
-state_file="/tmp/sora_minimized_stack"
+state_file="${XDG_RUNTIME_DIR:-/tmp}/sora_minimized_stack"
 current_ws=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id // 1')
 
 target_arg="$1"
@@ -35,7 +35,7 @@ if [ -n "$active_addr" ] && [ "$active_addr" != "null" ] && [ "$active_ws" != "s
     
     # Ensure special:minimized is not kept open on the monitor
     sleep 0.05
-    active_special=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].specialWorkspace.name // empty')
+    active_special=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .specialWorkspace.name // empty')
     if [ "$active_special" = "special:minimized" ]; then
         hyprctl repl 'return hl.dispatch(hl.dsp.workspace.toggle_special("minimized"))' > /dev/null 2>&1
     fi
@@ -91,7 +91,7 @@ else
         " > /dev/null 2>&1
 
         # If special:minimized was left open on monitor, close it
-        active_special=$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].specialWorkspace.name // empty')
+        active_special=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true) | .specialWorkspace.name // empty')
         if [ "$active_special" = "special:minimized" ]; then
             hyprctl repl 'return hl.dispatch(hl.dsp.workspace.toggle_special("minimized"))' > /dev/null 2>&1
         fi

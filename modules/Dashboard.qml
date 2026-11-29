@@ -281,8 +281,7 @@ PanelWindow {
         signal deviceSelected(var node)
 
         Layout.fillWidth: true
-        visible: open
-        implicitHeight: open ? (drawerCol.implicitHeight + 12) : 0
+        implicitHeight: drawerCol.implicitHeight + 12
         radius: 8
         color: root.colDrawerTint
         clip: true
@@ -314,6 +313,8 @@ PanelWindow {
                 Rectangle {
                     id: devRow
                     required property var modelData
+                    readonly property string devLabel: AudioService.nodeLabel(modelData)
+                    readonly property int btBattery: Bluetooth.batteryForAudioNode(modelData, devLabel)
                     readonly property bool isCurrent: !!drawerRoot.currentDevice && !!modelData && drawerRoot.currentDevice.id === modelData.id
 
                     Layout.fillWidth: true
@@ -342,13 +343,40 @@ PanelWindow {
                         }
 
                         Text {
-                            text: AudioService.nodeLabel(devRow.modelData)
+                            text: devRow.devLabel
                             font.family: root.uiFont
                             font.pixelSize: 11
                             font.weight: devRow.isCurrent ? Font.DemiBold : Font.Normal
                             color: devRow.isCurrent ? root.colText : root.colSubtext
                             elide: Text.ElideRight
                             Layout.fillWidth: true
+                        }
+
+                        Row {
+                            visible: devRow.btBattery >= 0
+                            spacing: 3
+                            Layout.alignment: Qt.AlignVCenter
+
+                            MatIcon {
+                                icon: devRow.btBattery >= 80
+                                    ? "battery_full"
+                                    : (devRow.btBattery >= 45
+                                        ? "battery_4_bar"
+                                        : (devRow.btBattery >= 20 ? "battery_2_bar" : "battery_alert"))
+                                size: 13
+                                color: devRow.btBattery <= 20 ? root.colUrgentInk : root.colSuccessInk
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            Text {
+                                text: `${devRow.btBattery}%`
+                                font.family: root.uiFont
+                                font.pixelSize: 10
+                                font.weight: Font.Medium
+                                font.features: ({ "tnum": 1 })
+                                color: devRow.btBattery <= 20 ? root.colUrgentInk : root.colSubtext
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
                         }
                     }
 
@@ -1259,7 +1287,7 @@ PanelWindow {
             property int targetHeight: Math.min(heroBanner.implicitHeight + 18 + bodyFlick.contentHeight, maxCardHeight)
             Behavior on targetHeight {
                 enabled: root._settled && root._animReady && (!Config.dashboardOpen || root.openProgress >= 0.99 || Config.activeSubPanel.length > 0 || root.showAllNotifs)
-                NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
             }
 
             readonly property real bodyW: targetWidth
@@ -1702,12 +1730,30 @@ PanelWindow {
                         // ====================================================
                         // APPEARANCE & WALLPAPER DRAWER (Sora Bento Card)
                         // ====================================================
-                        Rectangle {
+                        Item {
+                            id: wallDrawerWrap
+                            readonly property bool isOpen: Config.activeSubPanel === "wallpapers"
                             Layout.fillWidth: true
-                            visible: Config.activeSubPanel === "wallpapers"
-                            implicitHeight: visible ? (wallStudioCol.implicitHeight + 24) : 0
-                            radius: 14
-                            color: root.colSurface
+                            clip: true
+                            visible: implicitHeight > 0.5
+                            implicitHeight: isOpen ? wallDrawerCard.implicitHeight : 0
+                            opacity: isOpen ? 1.0 : 0.0
+
+                            Behavior on implicitHeight {
+                                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on opacity {
+                                NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
+                            }
+
+                            Rectangle {
+                                id: wallDrawerCard
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                implicitHeight: wallStudioCol.implicitHeight + 24
+                                radius: 14
+                                color: root.colSurface
 
                             RectangularShadow {
                                 visible: !Theme.isDarkMode
@@ -2069,6 +2115,7 @@ PanelWindow {
                                     }
                                 }
                             }
+                            }
                         }
 
                         // ====================================================
@@ -2135,7 +2182,9 @@ PanelWindow {
                                         icon: Bluetooth.connectedDevice.length > 0
                                             ? "bluetooth_connected"
                                             : (Bluetooth.powered ? "bluetooth" : "bluetooth_disabled")
-                                        label: Bluetooth.connectedDevice.length > 0 ? Bluetooth.connectedDevice : "Bluetooth"
+                                        label: Bluetooth.connectedDevice.length > 0
+                                            ? (Bluetooth.connectedBattery >= 0 ? `${Bluetooth.connectedDevice} · ${Bluetooth.connectedBattery}%` : Bluetooth.connectedDevice)
+                                            : "Bluetooth"
                                         active: Bluetooth.powered
                                         busy: Bluetooth.powerBusy
                                         hasDrawer: true
@@ -2587,10 +2636,10 @@ PanelWindow {
                             opacity: isOpen ? 1.0 : 0.0
 
                             Behavior on implicitHeight {
-                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                             }
                             Behavior on opacity {
-                                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
                             }
 
                             Rectangle {
@@ -3385,10 +3434,10 @@ PanelWindow {
                             opacity: isOpen ? 1.0 : 0.0
 
                             Behavior on implicitHeight {
-                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
                             }
                             Behavior on opacity {
-                                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: 170; easing.type: Easing.OutCubic }
                             }
 
                             Rectangle {
@@ -4081,16 +4130,7 @@ PanelWindow {
                                     label: "Game"
                                     active: Config.gameModeEnabled
                                     accessName: "Toggle Game Mode"
-                                    onTriggered: {
-                                        const enabling = !Config.gameModeEnabled;
-                                        if (enabling) {
-                                            Config.preGamePowerProfile = PowerService.activeProfile || "balanced";
-                                            PowerService.setProfile("performance");
-                                        } else {
-                                            PowerService.setProfile(Config.preGamePowerProfile || "balanced");
-                                        }
-                                        Config.toggleGameMode();
-                                    }
+                                    onTriggered: Config.toggleGameMode()
                                 }
 
                                 ControlActionTile {
@@ -4104,47 +4144,83 @@ PanelWindow {
                         }
 
                         // Expandable Audio Device Drawers (Full-width below middle deck)
-                        Rectangle {
-                            id: audioOutDrawerCard
+                        Item {
+                            id: audioOutDrawerWrap
+                            readonly property bool isOpen: Config.activeSubPanel === "audio_out" && ccMidRow.visible
                             Layout.fillWidth: true
-                            visible: Config.activeSubPanel === "audio_out" && ccMidRow.visible
-                            implicitHeight: visible ? (audioOutDrawer.implicitHeight + 12) : 0
-                            radius: 14
-                            color: root.colSurface
+                            clip: true
+                            visible: implicitHeight > 0.5
+                            implicitHeight: isOpen ? audioOutDrawerCard.implicitHeight : 0
+                            opacity: isOpen ? 1.0 : 0.0
 
-                            AudioDeviceDrawer {
-                                id: audioOutDrawer
+                            Behavior on implicitHeight {
+                                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on opacity {
+                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                            }
+
+                            Rectangle {
+                                id: audioOutDrawerCard
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                anchors.margins: 6
-                                open: Config.activeSubPanel === "audio_out"
-                                emptyText: "No output devices found"
-                                devices: AudioService.sinks
-                                currentDevice: AudioService.sink
-                                onDeviceSelected: node => AudioService.setDefaultSink(node)
+                                implicitHeight: audioOutDrawer.implicitHeight + 12
+                                radius: 14
+                                color: root.colSurface
+
+                                AudioDeviceDrawer {
+                                    id: audioOutDrawer
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 6
+                                    open: Config.activeSubPanel === "audio_out"
+                                    emptyText: "No output devices found"
+                                    devices: AudioService.sinks
+                                    currentDevice: AudioService.sink
+                                    onDeviceSelected: node => AudioService.setDefaultSink(node)
+                                }
                             }
                         }
 
-                        Rectangle {
-                            id: audioInDrawerCard
+                        Item {
+                            id: audioInDrawerWrap
+                            readonly property bool isOpen: Config.activeSubPanel === "audio_in" && ccMidRow.visible
                             Layout.fillWidth: true
-                            visible: Config.activeSubPanel === "audio_in" && ccMidRow.visible
-                            implicitHeight: visible ? (audioInDrawer.implicitHeight + 12) : 0
-                            radius: 14
-                            color: root.colSurface
+                            clip: true
+                            visible: implicitHeight > 0.5
+                            implicitHeight: isOpen ? audioInDrawerCard.implicitHeight : 0
+                            opacity: isOpen ? 1.0 : 0.0
 
-                            AudioDeviceDrawer {
-                                id: audioInDrawer
+                            Behavior on implicitHeight {
+                                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on opacity {
+                                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                            }
+
+                            Rectangle {
+                                id: audioInDrawerCard
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.top: parent.top
-                                anchors.margins: 6
-                                open: Config.activeSubPanel === "audio_in"
-                                emptyText: "No input devices found"
-                                devices: AudioService.sources
-                                currentDevice: AudioService.source
-                                onDeviceSelected: node => AudioService.setDefaultSource(node)
+                                implicitHeight: audioInDrawer.implicitHeight + 12
+                                radius: 14
+                                color: root.colSurface
+
+                                AudioDeviceDrawer {
+                                    id: audioInDrawer
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: 6
+                                    open: Config.activeSubPanel === "audio_in"
+                                    emptyText: "No input devices found"
+                                    devices: AudioService.sources
+                                    currentDevice: AudioService.source
+                                    onDeviceSelected: node => AudioService.setDefaultSource(node)
+                                }
                             }
                         }
 
